@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Track playing time and statistics for basketball players">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Basketball Tracker">
+    <title>Basketball Player Time Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏀 Basketball Player Time Tracker</h1>
+            <p class="subtitle">Click players to activate their timers (max 5 active)</p>
+        </header>
+
+        <div class="controls">
+            <button id="addPlayerBtn" class="btn btn-primary">Add to Roster</button>
+            <button id="startAllBtn" class="btn btn-success">Start All Active</button>
+            <button id="stopAllBtn" class="btn btn-danger">Stop All Active</button>
+            <button id="resetAllBtn" class="btn btn-secondary">Reset All Timers</button>
+            <button id="generateReportBtn" class="btn btn-report">Generate Report</button>
+        </div>
+
+        <div class="main-content">
+            <div class="roster-section">
+                <h2>Player Roster</h2>
+                <div id="rosterContainer" class="roster-container">
+                    <!-- Roster players will be added here -->
+                </div>
+            </div>
+
+            <div class="active-section">
+                <h2>Active Players <span id="activeCount" class="badge">0/5</span></h2>
+                <div id="activePlayersContainer" class="players-container">
+                    <!-- Active player cards will be added here -->
+                </div>
+            </div>
+        </div>
+
+        <div id="modal" class="modal">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h2>Add Player to Roster</h2>
+                <input type="text" id="playerNumberInput" placeholder="Player number" maxlength="3" pattern="[0-9]*" inputmode="numeric">
+                <input type="text" id="playerNameInput" placeholder="Enter player name" maxlength="30">
+                <div class="modal-buttons">
+                    <button id="confirmAddBtn" class="btn btn-primary">Add</button>
+                    <button id="cancelAddBtn" class="btn btn-secondary">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="reportModal" class="modal">
+            <div class="modal-content report-modal-content">
+                <span class="close report-close">&times;</span>
+                <h2>Game Report</h2>
+                <div id="reportContent" class="report-content"></div>
+                <div class="modal-buttons">
+                    <button id="downloadReportBtn" class="btn btn-secondary">Download TXT</button>
+                    <button id="downloadPdfBtn" class="btn btn-primary">Export to PDF</button>
+                    <button id="closeReportBtn" class="btn btn-secondary">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
