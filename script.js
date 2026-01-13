@@ -1721,19 +1721,46 @@ setInterval(() => {
 
 // Register Service Worker for PWA functionality
 if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
+    // Register immediately, don't wait for load event (better for iOS)
+    const registerServiceWorker = () => {
         // Auto-detect if running on GitHub Pages (subdirectory) or root
-        const swPath = window.location.pathname.includes('/') && 
-                      window.location.pathname.split('/').filter(p => p).length > 1
-            ? `${window.location.pathname.split('/').slice(0, -1).join('/')}/service-worker.js`
-            : '/service-worker.js';
+        let swPath = './service-worker.js';
         
-        navigator.serviceWorker.register(swPath)
+        // If we're in a subdirectory, adjust the path
+        const pathParts = window.location.pathname.split('/').filter(p => p);
+        if (pathParts.length > 1 && pathParts[pathParts.length - 1] !== 'index.html') {
+            // We're in a subdirectory
+            const basePath = '/' + pathParts.slice(0, -1).join('/') + '/';
+            swPath = basePath + 'service-worker.js';
+        } else if (pathParts.length > 0 && pathParts[pathParts.length - 1] === 'index.html') {
+            // We're accessing index.html directly in a subdirectory
+            const basePath = '/' + pathParts.slice(0, -1).join('/') + '/';
+            swPath = basePath + 'service-worker.js';
+        }
+        
+        navigator.serviceWorker.register(swPath, { scope: './' })
             .then((registration) => {
-                console.log('ServiceWorker registration successful');
+                console.log('ServiceWorker registration successful with scope:', registration.scope);
+                // Update service worker if a new one is available
+                registration.addEventListener('updatefound', () => {
+                    const newWorker = registration.installing;
+                    newWorker.addEventListener('statechange', () => {
+                        if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                            // New service worker available, but don't force reload
+                            console.log('New service worker available');
+                        }
+                    });
+                });
             })
             .catch((error) => {
                 console.log('ServiceWorker registration failed:', error);
             });
-    });
+    };
+    
+    // Register immediately for better iOS support
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', registerServiceWorker);
+    } else {
+        registerServiceWorker();
+    }
 }
