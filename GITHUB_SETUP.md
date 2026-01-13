@@ -62,17 +62,51 @@ git push -u origin main
 
 ## Step 4: Enable GitHub Pages
 
-1. In your repository, click on **"Settings"** tab (top menu)
-2. Scroll down to **"Pages"** in the left sidebar
-3. Under **"Source"**, select:
-   - Branch: **main** (or **master**)
-   - Folder: **/ (root)**
-4. Click **"Save"**
-5. Wait a few minutes for GitHub to build your site
-6. Your app will be available at:
-   ```
-   https://YOUR_USERNAME.github.io/basketball-tracker/
-   ```
+### Detailed Steps:
+
+1. **Go to your repository page** (the page where you see your files)
+
+2. **Click on "Settings"** 
+   - It's in the **top menu bar** of your repository (next to Code, Issues, Pull requests, etc.)
+   - If you don't see it, make sure you're logged in and you're the owner of the repository
+
+3. **Find "Pages" in the left sidebar**
+   - Scroll down the left sidebar menu
+   - Look for **"Pages"** (it's usually near the bottom, under "Security" section)
+   - Click on **"Pages"**
+
+4. **Configure GitHub Pages**:
+   - Under **"Source"** or **"Build and deployment"**:
+     - **Branch**: Select **"main"** (or **"master"** if that's your branch name)
+     - **Folder**: Select **"/ (root)"** or **"/"**
+   - Click **"Save"** button
+
+5. **Wait 2-5 minutes** for GitHub to build your site
+
+6. **Get your URL**:
+   - After saving, GitHub will show you a message like:
+     ```
+     Your site is live at https://YOUR_USERNAME.github.io/basketball-tracker/
+     ```
+   - Or go back to the Pages settings - the URL will be displayed there
+
+### If you still can't find "Pages":
+
+**Option A: Check repository visibility**
+- Make sure your repository is **Public** (not Private)
+- Go to Settings → scroll to bottom → "Danger Zone" → "Change visibility"
+- Free GitHub Pages only works with Public repositories
+
+**Option B: Alternative navigation**
+- Try this URL directly (replace YOUR_USERNAME and REPO_NAME):
+  ```
+  https://github.com/YOUR_USERNAME/REPO_NAME/settings/pages
+  ```
+
+**Option C: Check if you're in the right place**
+- Make sure you're on the repository page (not your profile)
+- The URL should look like: `https://github.com/YOUR_USERNAME/basketball-tracker`
+- Then click "Settings" from there
 
 ## Step 5: Update Service Worker for GitHub Pages
 

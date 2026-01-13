@@ -34,14 +34,39 @@
         <header>
             <h1>🏀 Basketball Player Time Tracker</h1>
             <p class="subtitle">Click players to activate their timers (max 5 active)</p>
+            <div class="period-indicator">
+                <span class="period-label">Current Period:</span>
+                <span id="currentPeriodDisplay" class="period-value">1</span>
+            </div>
         </header>
 
         <div class="controls">
-            <button id="addPlayerBtn" class="btn btn-primary">Add to Roster</button>
-            <button id="startAllBtn" class="btn btn-success">Start All Active</button>
-            <button id="stopAllBtn" class="btn btn-danger">Stop All Active</button>
-            <button id="resetAllBtn" class="btn btn-secondary">Reset All Timers</button>
-            <button id="generateReportBtn" class="btn btn-report">Generate Report</button>
+            <div class="control-frame">
+                <h3 class="frame-title">Player Management</h3>
+                <button id="addPlayerBtn" class="btn btn-primary">Add to Roster</button>
+            </div>
+            
+            <div class="control-frame">
+                <h3 class="frame-title">Timer Controls</h3>
+                <div class="frame-buttons">
+                    <button id="startAllBtn" class="btn btn-success">Start All Active</button>
+                    <button id="stopAllBtn" class="btn btn-danger">Stop All Active</button>
+                    <button id="resetAllBtn" class="btn btn-secondary">Reset All Timers</button>
+                </div>
+            </div>
+            
+            <div class="control-frame">
+                <h3 class="frame-title">Game Management</h3>
+                <div class="frame-buttons">
+                    <button id="endPeriodBtn" class="btn btn-period">End of <span id="periodNumber">1</span> Period</button>
+                    <button id="newGameBtn" class="btn btn-new-game">New Game</button>
+                </div>
+            </div>
+            
+            <div class="control-frame">
+                <h3 class="frame-title">Reports</h3>
+                <button id="generateReportBtn" class="btn btn-report">Generate Report</button>
+            </div>
         </div>
 
         <div class="main-content">
@@ -69,6 +94,43 @@
                 <div class="modal-buttons">
                     <button id="confirmAddBtn" class="btn btn-primary">Add</button>
                     <button id="cancelAddBtn" class="btn btn-secondary">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="periodModal" class="modal">
+            <div class="modal-content">
+                <span class="close period-close">&times;</span>
+                <h2>End Period Confirmation</h2>
+                <p id="periodConfirmText">Are you sure you want to end Period <span id="confirmPeriodNumber">1</span>?</p>
+                <div class="modal-buttons">
+                    <button id="confirmPeriodBtn" class="btn btn-primary">Yes, End Period</button>
+                    <button id="cancelPeriodBtn" class="btn btn-secondary">Cancel</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="gameEndModal" class="modal">
+            <div class="modal-content">
+                <span class="close game-end-close">&times;</span>
+                <h2>Game Status</h2>
+                <p>Period 4 has ended. What would you like to do?</p>
+                <div class="modal-buttons">
+                    <button id="extraTimeBtn" class="btn btn-primary">Extra Time</button>
+                    <button id="endGameBtn" class="btn btn-danger">End Game</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="newGameModal" class="modal">
+            <div class="modal-content">
+                <span class="close new-game-close">&times;</span>
+                <h2>Start New Game</h2>
+                <p>Are you sure you want to start a new game? This will reset all player data, statistics, and periods.</p>
+                <p class="warning-text">This action cannot be undone!</p>
+                <div class="modal-buttons">
+                    <button id="confirmNewGameBtn" class="btn btn-danger">Yes, Start New Game</button>
+                    <button id="cancelNewGameBtn" class="btn btn-secondary">Cancel</button>
                 </div>
             </div>
         </div>

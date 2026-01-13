@@ -34,12 +34,74 @@ header h1 {
     opacity: 0.9;
 }
 
+.period-indicator {
+    margin-top: 15px;
+    padding: 10px 20px;
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    display: inline-block;
+    font-size: 1.1em;
+    font-weight: 600;
+}
+
+.period-label {
+    margin-right: 10px;
+    opacity: 0.9;
+}
+
+.period-value {
+    background-color: rgba(255, 255, 255, 0.3);
+    padding: 5px 15px;
+    border-radius: 15px;
+    font-size: 1.2em;
+    color: #fff;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+}
+
 .controls {
     display: flex;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 15px;
+    gap: 20px;
     margin-bottom: 30px;
+}
+
+.control-frame {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+    padding: 15px 20px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    min-width: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.frame-title {
+    color: white;
+    font-size: 0.9em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin: 0;
+    padding-bottom: 8px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+    width: 100%;
+    text-align: center;
+}
+
+.frame-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+.control-frame .btn {
+    width: 100%;
+    min-width: 180px;
 }
 
 .btn {
@@ -100,6 +162,28 @@ header h1 {
 
 .btn-report:hover {
     background: #7b1fa2;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+}
+
+.btn-period {
+    background: #ff6b35;
+    color: white;
+}
+
+.btn-period:hover {
+    background: #e55a2b;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+}
+
+.btn-new-game {
+    background: #d32f2f;
+    color: white;
+}
+
+.btn-new-game:hover {
+    background: #b71c1c;
     transform: translateY(-2px);
     box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
 }
@@ -704,6 +788,12 @@ header h1 {
     font-size: 0.9em;
 }
 
+.warning-text {
+    color: #f44336;
+    font-weight: 600;
+    margin-top: 15px;
+}
+
 #usernameInput, #passwordInput {
     width: 100%;
     padding: 12px;
@@ -767,6 +857,13 @@ header h1 {
 .report-date {
     color: #666;
     font-size: 0.9em;
+}
+
+.report-periods {
+    color: #667eea;
+    font-size: 1em;
+    margin-top: 5px;
+    font-weight: 600;
 }
 
 .report-table {
@@ -873,6 +970,11 @@ header h1 {
 
     .controls {
         flex-direction: column;
+    }
+
+    .control-frame {
+        width: 100%;
+        min-width: auto;
     }
 
     .controls .btn {

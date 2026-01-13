@@ -210,6 +210,10 @@ class BasketballTimeTracker {
         this.players = [];
         this.nextId = 1;
         this.maxActivePlayers = 5;
+        this.currentPeriod = 1;
+        this.maxPeriods = 4;
+        this.extraTimePeriods = 0;
+        this.gameEnded = false;
         this.init();
     }
 
@@ -217,6 +221,7 @@ class BasketballTimeTracker {
         this.setupEventListeners();
         this.loadFromStorage();
         this.updateActiveCount();
+        this.updatePeriodButton();
     }
 
     setupEventListeners() {
@@ -241,6 +246,62 @@ class BasketballTimeTracker {
         document.getElementById('generateReportBtn').addEventListener('click', () => {
             this.generateReport();
         });
+
+        document.getElementById('newGameBtn').addEventListener('click', () => {
+            this.openNewGameModal();
+        });
+
+        document.getElementById('confirmNewGameBtn').addEventListener('click', () => {
+            this.startNewGame();
+        });
+
+        document.getElementById('cancelNewGameBtn').addEventListener('click', () => {
+            this.closeNewGameModal();
+        });
+
+        // Close new game modal
+        const newGameClose = document.querySelector('.new-game-close');
+        if (newGameClose) {
+            newGameClose.addEventListener('click', () => {
+                this.closeNewGameModal();
+            });
+        }
+
+        document.getElementById('endPeriodBtn').addEventListener('click', () => {
+            this.openPeriodModal();
+        });
+
+        document.getElementById('confirmPeriodBtn').addEventListener('click', () => {
+            this.confirmEndPeriod();
+        });
+
+        document.getElementById('cancelPeriodBtn').addEventListener('click', () => {
+            this.closePeriodModal();
+        });
+
+        document.getElementById('extraTimeBtn').addEventListener('click', () => {
+            this.startExtraTime();
+        });
+
+        document.getElementById('endGameBtn').addEventListener('click', () => {
+            this.endGame();
+        });
+
+        // Close period modal
+        const periodClose = document.querySelector('.period-close');
+        if (periodClose) {
+            periodClose.addEventListener('click', () => {
+                this.closePeriodModal();
+            });
+        }
+
+        // Close game end modal
+        const gameEndClose = document.querySelector('.game-end-close');
+        if (gameEndClose) {
+            gameEndClose.addEventListener('click', () => {
+                document.getElementById('gameEndModal').style.display = 'none';
+            });
+        }
 
         document.getElementById('confirmAddBtn').addEventListener('click', () => {
             this.addPlayer();
@@ -363,12 +424,16 @@ class BasketballTimeTracker {
     removePlayer(id) {
         const player = this.players.find(p => p.id === id);
         if (player) {
-            player.stop();
-            this.players = this.players.filter(p => p.id !== id);
-            this.removeRosterPlayer(id);
-            this.removeActivePlayerCard(id);
-            this.updateActiveCount();
-            this.saveToStorage();
+            // Show confirmation dialog
+            const playerName = player.number ? `#${player.number} ${player.name}` : player.name;
+            if (confirm(`Are you sure you want to remove ${playerName} from the roster?\n\nThis will delete all their statistics and cannot be undone.`)) {
+                player.stop();
+                this.players = this.players.filter(p => p.id !== id);
+                this.removeRosterPlayer(id);
+                this.removeActivePlayerCard(id);
+                this.updateActiveCount();
+                this.saveToStorage();
+            }
         }
     }
 
@@ -548,6 +613,13 @@ class BasketballTimeTracker {
 
     startAll() {
         const activePlayers = this.players.filter(p => p.isActive);
+        
+        // Check if there are exactly 5 active players
+        if (activePlayers.length !== this.maxActivePlayers) {
+            alert(`You must have exactly ${this.maxActivePlayers} active players to start the watches.\n\nCurrently active: ${activePlayers.length}/${this.maxActivePlayers}`);
+            return;
+        }
+        
         activePlayers.forEach(player => {
             player.start();
             this.updateButtonStates(player.id);
@@ -791,10 +863,16 @@ class BasketballTimeTracker {
             startTime: player.isRunning ? player.startTime : null,
             fouls: player.fouls,
             points: player.points,
-            rebounds: player.rebounds
+            rebounds: player.rebounds,
+            shots1pt: player.shots1pt,
+            shots2pt: player.shots2pt,
+            shots3pt: player.shots3pt
         }));
         localStorage.setItem('basketballTimers', JSON.stringify(data));
         localStorage.setItem('nextId', this.nextId.toString());
+        localStorage.setItem('currentPeriod', this.currentPeriod.toString());
+        localStorage.setItem('extraTimePeriods', this.extraTimePeriods.toString());
+        localStorage.setItem('gameEnded', this.gameEnded.toString());
     }
 
     generateReport() {
@@ -812,10 +890,16 @@ class BasketballTimeTracker {
         });
 
         const reportDate = new Date().toLocaleString();
+        const totalPeriods = this.currentPeriod - 1;
+        const periodText = totalPeriods <= this.maxPeriods 
+            ? `${totalPeriods} Period${totalPeriods > 1 ? 's' : ''}`
+            : `${this.maxPeriods} Periods + ${this.extraTimePeriods} Extra Time Period${this.extraTimePeriods > 1 ? 's' : ''}`;
+        
         let html = `
             <div class="report-header">
                 <h3>Basketball Game Report</h3>
                 <p class="report-date">Generated: ${reportDate}</p>
+                <p class="report-periods"><strong>Game Duration: ${periodText}</strong></p>
             </div>
             <table class="report-table">
                 <thead>
@@ -907,6 +991,7 @@ class BasketballTimeTracker {
             </table>
             <div class="report-summary">
                 <h4>Summary</h4>
+                <p><strong>Game Duration: ${periodText}</strong></p>
                 <p>Total Players: ${this.players.length}</p>
                 <p>Total Playing Time: ${this.formatTime(totalTime)}</p>
                 <p>Total Points: ${totalPoints}</p>
@@ -934,8 +1019,14 @@ class BasketballTimeTracker {
             return a.name.localeCompare(b.name);
         });
 
+        const totalPeriods = this.currentPeriod - 1;
+        const periodText = totalPeriods <= this.maxPeriods 
+            ? `${totalPeriods} Period${totalPeriods > 1 ? 's' : ''}`
+            : `${this.maxPeriods} Periods + ${this.extraTimePeriods} Extra Time Period${this.extraTimePeriods > 1 ? 's' : ''}`;
+
         let text = `BASKETBALL GAME REPORT\n`;
         text += `Generated: ${reportDate}\n`;
+        text += `Game Duration: ${periodText}\n`;
         text += `${'='.repeat(50)}\n\n`;
 
         text += `Player Statistics:\n`;
@@ -998,6 +1089,7 @@ class BasketballTimeTracker {
         text += `${'='.repeat(80)}\n\n`;
 
         text += `Summary:\n`;
+        text += `Game Duration: ${periodText}\n`;
         text += `Total Players: ${this.players.length}\n`;
         text += `Total Playing Time: ${this.formatTime(totalTime)}\n`;
         text += `Total Points: ${totalPoints}\n`;
@@ -1075,19 +1167,112 @@ class BasketballTimeTracker {
             }, 500);
         };
 
-        // Configure html2canvas options for better quality and Hebrew support
-        const options = {
-            backgroundColor: '#ffffff',
-            scale: 2, // Higher quality
-            useCORS: true,
-            logging: false,
-            allowTaint: false,
-            foreignObjectRendering: true
-        };
+        // Create a temporary container with full content (no scroll constraints) for better capture
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+        let tempContainer = null;
+        let originalStyles = {};
+        
+        // Store original styles and remove constraints
+        const reportModal = document.getElementById('reportModal');
+        const reportModalContent = reportModal.querySelector('.report-modal-content');
+        
+        // Create a temporary container outside the modal with full content
+        tempContainer = document.createElement('div');
+        tempContainer.style.cssText = `
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            width: ${Math.max(reportContent.scrollWidth, 800)}px;
+            min-width: 800px;
+            background: white;
+            padding: 30px;
+            box-sizing: border-box;
+            overflow: visible;
+        `;
+        
+        // Clone the content with all styles preserved
+        tempContainer.innerHTML = reportContent.innerHTML;
+        
+        // Copy computed styles to preserve appearance
+        const computedStyle = window.getComputedStyle(reportContent);
+        tempContainer.style.fontFamily = computedStyle.fontFamily;
+        tempContainer.style.fontSize = computedStyle.fontSize;
+        tempContainer.style.color = computedStyle.color;
+        tempContainer.style.backgroundColor = computedStyle.backgroundColor;
+        
+        document.body.appendChild(tempContainer);
+        
+        // Wait for rendering
+        setTimeout(() => {
+            captureImage();
+        }, 500);
+        
+        function captureImage() {
+            // Force layout recalculation
+            tempContainer.offsetHeight;
+            
+            // Get actual content dimensions - ensure we capture full width and height
+            const contentWidth = Math.max(tempContainer.scrollWidth, tempContainer.offsetWidth, 800);
+            const contentHeight = Math.max(tempContainer.scrollHeight, tempContainer.offsetHeight);
+            
+            // Configure html2canvas options to capture full content
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            const options = {
+                backgroundColor: '#ffffff',
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                allowTaint: false,
+                foreignObjectRendering: false,
+                removeContainer: false,
+                imageTimeout: 20000,
+                width: contentWidth,
+                height: contentHeight,
+                windowWidth: contentWidth,
+                windowHeight: contentHeight,
+                x: 0,
+                y: 0,
+                scrollX: 0,
+                scrollY: 0,
+                onclone: (clonedDoc) => {
+                    // Ensure tables are properly sized in the clone
+                    const clonedTables = clonedDoc.querySelectorAll('.report-table');
+                    clonedTables.forEach(table => {
+                        table.style.width = '100%';
+                        table.style.tableLayout = 'auto';
+                        table.style.borderCollapse = 'collapse';
+                    });
+                    // Ensure container doesn't have overflow constraints
+                    const clonedContainer = clonedDoc.body.querySelector('div[style*="left: -9999px"]');
+                    if (clonedContainer) {
+                        clonedContainer.style.overflow = 'visible';
+                        clonedContainer.style.width = contentWidth + 'px';
+                    }
+                }
+            };
 
-        html2canvasLib(reportContent, options).then(canvas => {
-            // Convert canvas to blob
-            canvas.toBlob((blob) => {
+            html2canvasLib(tempContainer, options).then(canvas => {
+                // Clean up temporary container if created
+                if (tempContainer && tempContainer.parentNode) {
+                    tempContainer.parentNode.removeChild(tempContainer);
+                }
+                
+                // Check if canvas is blank
+                const ctx = canvas.getContext('2d');
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const hasContent = imageData.data.some((channel, index) => {
+                    return index % 4 !== 3 && channel !== 255; // Check if not all white
+                });
+                
+                if (!hasContent || canvas.width === 0 || canvas.height === 0) {
+                    alert('Failed to capture content. Please try scrolling to the top of the report and try again.');
+                    downloadBtn.textContent = originalText;
+                    downloadBtn.disabled = false;
+                    return;
+                }
+                
+                // Convert canvas to blob
+                canvas.toBlob((blob) => {
                 if (!blob) {
                     alert('Failed to generate image.');
                     downloadBtn.textContent = originalText;
@@ -1145,12 +1330,17 @@ class BasketballTimeTracker {
                     downloadBtn.disabled = false;
                 }
             }, 'image/png', 0.95);
-        }).catch(err => {
-            console.error('Image generation failed:', err);
-            alert('Failed to generate image. Please try again.');
-            downloadBtn.textContent = originalText;
-            downloadBtn.disabled = false;
-        });
+            }).catch(err => {
+                // Clean up temporary container if created
+                if (tempContainer && tempContainer.parentNode) {
+                    tempContainer.parentNode.removeChild(tempContainer);
+                }
+                console.error('Image generation failed:', err);
+                alert('Failed to generate image. Please try again. Error: ' + err.message);
+                downloadBtn.textContent = originalText;
+                downloadBtn.disabled = false;
+            });
+        }
     }
 
     // PDF function removed - using image export instead
@@ -1161,6 +1351,20 @@ class BasketballTimeTracker {
         
         if (nextId) {
             this.nextId = parseInt(nextId);
+        }
+
+        // Load period data
+        const savedPeriod = localStorage.getItem('currentPeriod');
+        if (savedPeriod) {
+            this.currentPeriod = parseInt(savedPeriod);
+        }
+        const savedExtraTime = localStorage.getItem('extraTimePeriods');
+        if (savedExtraTime) {
+            this.extraTimePeriods = parseInt(savedExtraTime);
+        }
+        const savedGameEnded = localStorage.getItem('gameEnded');
+        if (savedGameEnded) {
+            this.gameEnded = savedGameEnded === 'true';
         }
 
         if (saved) {
@@ -1202,6 +1406,158 @@ class BasketballTimeTracker {
                 console.error('Error loading saved data:', e);
             }
         }
+    }
+
+    updatePeriodButton() {
+        const periodBtn = document.getElementById('endPeriodBtn');
+        const periodNumber = document.getElementById('periodNumber');
+        const currentPeriodDisplay = document.getElementById('currentPeriodDisplay');
+        
+        // Update the period indicator in the header
+        if (currentPeriodDisplay) {
+            if (this.gameEnded) {
+                currentPeriodDisplay.textContent = 'Game Ended';
+            } else if (this.currentPeriod > this.maxPeriods) {
+                const extraPeriodNum = this.currentPeriod - this.maxPeriods;
+                currentPeriodDisplay.textContent = `Extra Time ${extraPeriodNum}`;
+            } else {
+                currentPeriodDisplay.textContent = this.currentPeriod;
+            }
+        }
+        
+        // Update the period button - preserve the span structure
+        if (periodBtn) {
+            if (this.gameEnded) {
+                periodBtn.disabled = true;
+                periodBtn.innerHTML = 'Game Ended';
+            } else if (this.currentPeriod > this.maxPeriods) {
+                const extraPeriodNum = this.currentPeriod - this.maxPeriods;
+                periodBtn.innerHTML = `End of <span id="periodNumber">Extra Time ${extraPeriodNum}</span>`;
+                periodBtn.disabled = false;
+            } else {
+                periodBtn.innerHTML = `End of <span id="periodNumber">${this.currentPeriod}</span> Period`;
+                periodBtn.disabled = false;
+            }
+        }
+    }
+
+    openPeriodModal() {
+        if (this.gameEnded) {
+            alert('Game has already ended.');
+            return;
+        }
+
+        const periodModal = document.getElementById('periodModal');
+        const confirmPeriodNumber = document.getElementById('confirmPeriodNumber');
+        
+        if (this.currentPeriod > this.maxPeriods) {
+            const extraPeriodNum = this.currentPeriod - this.maxPeriods;
+            confirmPeriodNumber.textContent = `Extra Time ${extraPeriodNum}`;
+        } else {
+            confirmPeriodNumber.textContent = this.currentPeriod;
+        }
+        
+        periodModal.style.display = 'block';
+    }
+
+    closePeriodModal() {
+        document.getElementById('periodModal').style.display = 'none';
+    }
+
+    confirmEndPeriod() {
+        this.closePeriodModal();
+        
+        // Stop all active timers when ending a period
+        this.stopAll();
+        
+        if (this.currentPeriod === this.maxPeriods) {
+            // After 4th period, show game end modal
+            const gameEndModal = document.getElementById('gameEndModal');
+            const gameEndText = gameEndModal.querySelector('p');
+            if (gameEndText) {
+                gameEndText.textContent = 'Period 4 has ended. What would you like to do?';
+            }
+            gameEndModal.style.display = 'block';
+        } else if (this.currentPeriod > this.maxPeriods) {
+            // After extra time period, ask if continue or end game
+            const gameEndModal = document.getElementById('gameEndModal');
+            const gameEndText = gameEndModal.querySelector('p');
+            const extraPeriodNum = this.currentPeriod - this.maxPeriods;
+            if (gameEndText) {
+                gameEndText.textContent = `Extra Time ${extraPeriodNum} has ended. What would you like to do?`;
+            }
+            gameEndModal.style.display = 'block';
+        } else {
+            // Regular period end (periods 1-3)
+            this.currentPeriod++;
+            this.updatePeriodButton();
+            this.saveToStorage();
+        }
+    }
+
+    startExtraTime() {
+        document.getElementById('gameEndModal').style.display = 'none';
+        this.extraTimePeriods++;
+        this.currentPeriod++;
+        this.updatePeriodButton();
+        this.saveToStorage();
+        // Note: Timers remain stopped after period end, user can start them again if needed
+    }
+
+    endGame() {
+        document.getElementById('gameEndModal').style.display = 'none';
+        this.gameEnded = true;
+        this.updatePeriodButton();
+        this.saveToStorage();
+        alert('Game has ended. You can now generate the final report.');
+    }
+
+    openNewGameModal() {
+        document.getElementById('newGameModal').style.display = 'block';
+    }
+
+    closeNewGameModal() {
+        document.getElementById('newGameModal').style.display = 'none';
+    }
+
+    startNewGame() {
+        this.closeNewGameModal();
+        
+        // Stop all timers
+        this.players.forEach(player => {
+            if (player.isRunning) {
+                player.stop();
+            }
+        });
+        
+        // Clear all players
+        this.players = [];
+        this.nextId = 1;
+        
+        // Reset period tracking
+        this.currentPeriod = 1;
+        this.extraTimePeriods = 0;
+        this.gameEnded = false;
+        
+        // Clear UI
+        document.getElementById('rosterContainer').innerHTML = '';
+        document.getElementById('activePlayersContainer').innerHTML = '';
+        
+        // Update UI
+        this.updateActiveCount();
+        this.updatePeriodButton();
+        
+        // Clear localStorage
+        localStorage.removeItem('basketballTimers');
+        localStorage.removeItem('nextId');
+        localStorage.removeItem('currentPeriod');
+        localStorage.removeItem('extraTimePeriods');
+        localStorage.removeItem('gameEnded');
+        
+        // Close report modal if open
+        this.closeReportModal();
+        
+        alert('New game started! All data has been reset.');
     }
 }
 
