@@ -9,8 +9,25 @@ class PlayerTimer {
         this.intervalId = null;
         this.isActive = false;
         this.fouls = 0;
-        this.points = 0;
         this.rebounds = 0;
+        // Shot statistics: {made: count, missed: count} for each type
+        this.shots1pt = { made: 0, missed: 0 };
+        this.shots2pt = { made: 0, missed: 0 };
+        this.shots3pt = { made: 0, missed: 0 };
+    }
+
+    getTotalPoints() {
+        return (this.shots1pt.made * 1) + (this.shots2pt.made * 2) + (this.shots3pt.made * 3);
+    }
+
+    getTotalShots() {
+        return {
+            made: this.shots1pt.made + this.shots2pt.made + this.shots3pt.made,
+            missed: this.shots1pt.missed + this.shots2pt.missed + this.shots3pt.missed,
+            total: this.shots1pt.made + this.shots1pt.missed + 
+                   this.shots2pt.made + this.shots2pt.missed + 
+                   this.shots3pt.made + this.shots3pt.missed
+        };
     }
 
     start() {
@@ -78,7 +95,7 @@ class PlayerTimer {
 
     updateStatsDisplay() {
         const foulsElement = document.getElementById(`fouls-${this.id}`);
-        const pointsElement = document.getElementById(`points-${this.id}`);
+        const shotsElement = document.getElementById(`shots-${this.id}`);
         const reboundsElement = document.getElementById(`rebounds-${this.id}`);
         
         if (foulsElement) {
@@ -102,7 +119,10 @@ class PlayerTimer {
                 }
             }
         }
-        if (pointsElement) pointsElement.textContent = this.points;
+        if (shotsElement) {
+            const totalPoints = this.getTotalPoints();
+            shotsElement.textContent = totalPoints;
+        }
         if (reboundsElement) reboundsElement.textContent = this.rebounds;
         
         // Update roster stats if player is not active
@@ -112,8 +132,9 @@ class PlayerTimer {
                 const statsContainer = rosterItem.querySelector('.roster-stats-small');
                 if (statsContainer) {
                     const foulClass = this.fouls >= 5 ? 'foul-limit-text' : (this.fouls >= 4 ? 'foul-warning-text' : '');
+                    const totalPoints = this.getTotalPoints();
                     statsContainer.innerHTML = `
-                        <span class="roster-stat">PTS: ${this.points}</span>
+                        <span class="roster-stat">PTS: ${totalPoints}</span>
                         <span class="roster-stat">REB: ${this.rebounds}</span>
                         <span class="roster-stat ${foulClass}">FLS: ${this.fouls}</span>
                     `;
@@ -138,16 +159,37 @@ class PlayerTimer {
         }
     }
 
-    addPoint() {
-        this.points++;
+    addShot(type, made) {
+        if (type === 1) {
+            if (made) this.shots1pt.made++;
+            else this.shots1pt.missed++;
+        } else if (type === 2) {
+            if (made) this.shots2pt.made++;
+            else this.shots2pt.missed++;
+        } else if (type === 3) {
+            if (made) this.shots3pt.made++;
+            else this.shots3pt.missed++;
+        }
         this.updateStatsDisplay();
+        // Force update the display immediately
+        const shotsElement = document.getElementById(`shots-${this.id}`);
+        if (shotsElement) {
+            shotsElement.textContent = this.getTotalPoints();
+        }
     }
 
-    removePoint() {
-        if (this.points > 0) {
-            this.points--;
-            this.updateStatsDisplay();
+    removeShot(type, made) {
+        if (type === 1) {
+            if (made && this.shots1pt.made > 0) this.shots1pt.made--;
+            else if (!made && this.shots1pt.missed > 0) this.shots1pt.missed--;
+        } else if (type === 2) {
+            if (made && this.shots2pt.made > 0) this.shots2pt.made--;
+            else if (!made && this.shots2pt.missed > 0) this.shots2pt.missed--;
+        } else if (type === 3) {
+            if (made && this.shots3pt.made > 0) this.shots3pt.made--;
+            else if (!made && this.shots3pt.missed > 0) this.shots3pt.missed--;
         }
+        this.updateStatsDisplay();
     }
 
     addRebound() {
@@ -224,8 +266,8 @@ class BasketballTimeTracker {
             this.downloadReport();
         });
 
-        document.getElementById('downloadPdfBtn').addEventListener('click', () => {
-            this.downloadPdf();
+        document.getElementById('downloadImageBtn').addEventListener('click', () => {
+            this.downloadImage();
         });
 
         document.getElementById('playerNameInput').addEventListener('keypress', (e) => {
@@ -248,6 +290,17 @@ class BasketballTimeTracker {
             const reportModal = document.getElementById('reportModal');
             if (e.target === reportModal) {
                 this.closeReportModal();
+            }
+            // Close shot dropdowns when clicking outside
+            if (!e.target.closest('.stat-item-shot') && !e.target.closest('.shot-dropdown')) {
+                document.querySelectorAll('.shot-dropdown').forEach(dd => {
+                    dd.style.display = 'none';
+                });
+                // Remove mobile overlay if exists
+                const overlay = document.getElementById('shot-dropdown-overlay');
+                if (overlay) {
+                    overlay.remove();
+                }
             }
         });
     }
@@ -355,7 +408,7 @@ class BasketballTimeTracker {
                 <span class="roster-name">${this.escapeHtml(player.name)}</span>
             </div>
             <div class="roster-stats-small">
-                <span class="roster-stat">PTS: ${player.points}</span>
+                <span class="roster-stat">PTS: ${player.getTotalPoints()}</span>
                 <span class="roster-stat">REB: ${player.rebounds}</span>
                 <span class="roster-stat">FLS: ${player.fouls}</span>
             </div>
@@ -379,7 +432,12 @@ class BasketballTimeTracker {
         const card = document.createElement('div');
         card.className = 'player-card';
         card.id = `card-${player.id}`;
-        card.onclick = () => this.togglePlayerActive(player.id);
+        card.addEventListener('click', (e) => {
+            // Only toggle if clicking on the card itself, not on buttons or interactive elements
+            if (e.target === card || e.target.closest('.player-name') || e.target.closest('.timer-display')) {
+                this.togglePlayerActive(player.id);
+            }
+        });
 
         const numberDisplay = player.number ? `#${player.number}` : '';
         card.innerHTML = `
@@ -395,12 +453,33 @@ class BasketballTimeTracker {
                         <button class="stat-btn-plus" onclick="event.stopPropagation(); tracker.addFoul(${player.id})" title="Add Foul" ${player.fouls >= 5 ? 'disabled' : ''}>+</button>
                     </div>
                 </div>
-                <div class="stat-item">
-                    <div class="stat-label">Points</div>
-                    <div class="stat-controls">
-                        <button class="stat-btn-minus" onclick="event.stopPropagation(); tracker.removePoint(${player.id})" title="Remove Point">−</button>
-                        <span class="stat-value" id="points-${player.id}">${player.points}</span>
-                        <button class="stat-btn-plus" onclick="event.stopPropagation(); tracker.addPoint(${player.id})" title="Add Point">+</button>
+                <div class="stat-item stat-item-shot">
+                    <div class="stat-label">Shots</div>
+                    <button class="stat-btn-shot" onclick="event.stopPropagation(); tracker.toggleShotDropdown(${player.id})" title="Record Shot">
+                        <span class="stat-value" id="shots-${player.id}">${player.getTotalPoints()}</span>
+                    </button>
+                    <div id="shot-dropdown-${player.id}" class="shot-dropdown" style="display: none;">
+                        <div class="shot-option">
+                            <span>1 Point</span>
+                            <div class="shot-buttons">
+                                <button class="shot-btn-made" data-player="${player.id}" data-type="1" data-made="true">✓</button>
+                                <button class="shot-btn-missed" data-player="${player.id}" data-type="1" data-made="false">✗</button>
+                            </div>
+                        </div>
+                        <div class="shot-option">
+                            <span>2 Points</span>
+                            <div class="shot-buttons">
+                                <button class="shot-btn-made" data-player="${player.id}" data-type="2" data-made="true">✓</button>
+                                <button class="shot-btn-missed" data-player="${player.id}" data-type="2" data-made="false">✗</button>
+                            </div>
+                        </div>
+                        <div class="shot-option">
+                            <span>3 Points</span>
+                            <div class="shot-buttons">
+                                <button class="shot-btn-made" data-player="${player.id}" data-type="3" data-made="true">✓</button>
+                                <button class="shot-btn-missed" data-player="${player.id}" data-type="3" data-made="false">✗</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="stat-item">
@@ -426,6 +505,9 @@ class BasketballTimeTracker {
         container.appendChild(card);
         player.updateDisplay();
         this.updateButtonStates(player.id);
+        
+        // Event listeners are handled globally via document delegation
+        // This ensures they work even when dropdowns are toggled and on iOS
     }
 
     startPlayer(id) {
@@ -534,21 +616,6 @@ class BasketballTimeTracker {
         }
     }
 
-    addPoint(id) {
-        const player = this.players.find(p => p.id === id);
-        if (player) {
-            player.addPoint();
-            this.saveToStorage();
-        }
-    }
-
-    removePoint(id) {
-        const player = this.players.find(p => p.id === id);
-        if (player) {
-            player.removePoint();
-            this.saveToStorage();
-        }
-    }
 
     addRebound(id) {
         const player = this.players.find(p => p.id === id);
@@ -564,6 +631,133 @@ class BasketballTimeTracker {
             player.removeRebound();
             this.saveToStorage();
         }
+    }
+
+    toggleShotDropdown(id) {
+        const dropdown = document.getElementById(`shot-dropdown-${id}`);
+        if (dropdown) {
+            // Close all other dropdowns
+            document.querySelectorAll('.shot-dropdown').forEach(dd => {
+                if (dd.id !== `shot-dropdown-${id}`) {
+                    dd.style.display = 'none';
+                }
+            });
+            // Remove any existing overlays
+            const existingOverlay = document.getElementById('shot-dropdown-overlay');
+            if (existingOverlay) {
+                existingOverlay.remove();
+            }
+            
+            // Toggle current dropdown
+            const isVisible = dropdown.style.display === 'block';
+            dropdown.style.display = isVisible ? 'none' : 'block';
+            
+            // On mobile, position dropdown (works for both portrait and landscape)
+            if (!isVisible && window.innerWidth <= 768) {
+                // Position dropdown at bottom center - no overlay to block touches
+                dropdown.style.position = 'fixed';
+                dropdown.style.bottom = '20px';
+                dropdown.style.left = '50%';
+                dropdown.style.transform = 'translateX(-50%)';
+                dropdown.style.top = 'auto';
+                dropdown.style.right = 'auto';
+                dropdown.style.zIndex = '99999'; // Very high z-index
+                dropdown.style.pointerEvents = 'auto';
+                dropdown.style.touchAction = 'manipulation';
+                dropdown.style.width = '90%';
+                dropdown.style.maxWidth = '320px';
+                
+                // Force all buttons in dropdown to be clickable - critical for portrait mode
+                setTimeout(() => {
+                    const buttons = dropdown.querySelectorAll('.shot-btn-made, .shot-btn-missed');
+                    buttons.forEach(btn => {
+                        btn.style.pointerEvents = 'auto';
+                        btn.style.zIndex = '100000';
+                        btn.style.position = 'relative';
+                        btn.style.touchAction = 'manipulation';
+                        // Ensure button is actually visible and clickable
+                        btn.style.display = 'flex';
+                        btn.style.opacity = '1';
+                    });
+                    
+                    // Also ensure the dropdown container itself is clickable
+                    dropdown.style.display = 'block';
+                    dropdown.style.visibility = 'visible';
+                }, 100);
+            } else if (!isVisible) {
+                dropdown.style.position = '';
+                dropdown.style.bottom = '';
+                dropdown.style.left = '';
+                dropdown.style.transform = '';
+                dropdown.style.top = '';
+            } else {
+                // Closing - remove overlay
+                const overlay = document.getElementById('shot-dropdown-overlay');
+                if (overlay) {
+                    overlay.remove();
+                }
+            }
+        }
+    }
+
+    recordShot(id, type, made) {
+        console.log('recordShot called:', id, type, made); // Debug
+        
+        const player = this.players.find(p => p.id === id);
+        if (!player) {
+            console.error('Player not found:', id);
+            return;
+        }
+        
+        // Record the shot
+        const oldPoints = player.getTotalPoints();
+        player.addShot(type, made);
+        const newPoints = player.getTotalPoints();
+        console.log('Points updated:', oldPoints, '->', newPoints); // Debug
+        
+        // Force immediate display update
+        player.updateStatsDisplay();
+        
+        // Also manually update the shots display element
+        const shotsElement = document.getElementById(`shots-${id}`);
+        if (shotsElement) {
+            shotsElement.textContent = player.getTotalPoints();
+            console.log('Updated shots element:', shotsElement.textContent); // Debug
+        } else {
+            console.error('Shots element not found:', `shots-${id}`); // Debug
+        }
+        
+        // Update roster if player is not active
+        if (!player.isActive) {
+            const rosterItem = document.getElementById(`roster-${player.id}`);
+            if (rosterItem) {
+                const statsContainer = rosterItem.querySelector('.roster-stats-small');
+                if (statsContainer) {
+                    const foulClass = player.fouls >= 5 ? 'foul-limit-text' : (player.fouls >= 4 ? 'foul-warning-text' : '');
+                    const totalPoints = player.getTotalPoints();
+                    statsContainer.innerHTML = `
+                        <span class="roster-stat">PTS: ${totalPoints}</span>
+                        <span class="roster-stat">REB: ${player.rebounds}</span>
+                        <span class="roster-stat ${foulClass}">FLS: ${player.fouls}</span>
+                    `;
+                }
+            }
+        }
+        
+        // Close dropdown after recording (with delay to ensure click registered)
+        setTimeout(() => {
+            const dropdown = document.getElementById(`shot-dropdown-${id}`);
+            if (dropdown) {
+                dropdown.style.display = 'none';
+            }
+            // Remove mobile overlay if exists
+            const overlay = document.getElementById('shot-dropdown-overlay');
+            if (overlay) {
+                overlay.remove();
+            }
+        }, 300);
+        
+        this.saveToStorage();
     }
 
     updateActiveCount() {
@@ -630,6 +824,9 @@ class BasketballTimeTracker {
                         <th>Player Name</th>
                         <th>Playing Time</th>
                         <th>Points</th>
+                        <th>1PT</th>
+                        <th>2/3PT</th>
+                        <th>FG%</th>
                         <th>Rebounds</th>
                         <th>Fouls</th>
                     </tr>
@@ -641,13 +838,35 @@ class BasketballTimeTracker {
         let totalRebounds = 0;
         let totalFouls = 0;
         let totalTime = 0;
+        let total1ptMade = 0, total1ptMissed = 0;
+        let total2ptMade = 0, total2ptMissed = 0;
+        let total3ptMade = 0, total3ptMissed = 0;
 
         sortedPlayers.forEach(player => {
             const timeFormatted = this.formatTime(player.elapsedTime);
-            totalPoints += player.points;
+            const playerPoints = player.getTotalPoints();
+            const shots1pt = `${player.shots1pt.made}/${player.shots1pt.made + player.shots1pt.missed}`;
+            const shots2ptMade = player.shots2pt.made;
+            const shots2ptMissed = player.shots2pt.missed;
+            const shots3ptMade = player.shots3pt.made;
+            const shots3ptMissed = player.shots3pt.missed;
+            const shots23ptMade = shots2ptMade + shots3ptMade;
+            const shots23ptMissed = shots2ptMissed + shots3ptMissed;
+            const shots23pt = `${shots23ptMade}/${shots23ptMade + shots23ptMissed}`;
+            // FG% only includes 2PT and 3PT (field goals), not 1PT (free throws)
+            const fgAttempted = shots23ptMade + shots23ptMissed;
+            const fgPercent = fgAttempted > 0 ? ((shots23ptMade / fgAttempted) * 100).toFixed(1) : '0.0';
+            
+            totalPoints += playerPoints;
             totalRebounds += player.rebounds;
             totalFouls += player.fouls;
             totalTime += player.elapsedTime;
+            total1ptMade += player.shots1pt.made;
+            total1ptMissed += player.shots1pt.missed;
+            total2ptMade += shots2ptMade;
+            total2ptMissed += shots2ptMissed;
+            total3ptMade += shots3ptMade;
+            total3ptMissed += shots3ptMissed;
 
             const foulClass = player.fouls >= 5 ? 'foul-limit-text' : (player.fouls >= 4 ? 'foul-warning-text' : '');
             html += `
@@ -655,12 +874,21 @@ class BasketballTimeTracker {
                     <td>${player.number || '-'}</td>
                     <td>${this.escapeHtml(player.name)}</td>
                     <td>${timeFormatted}</td>
-                    <td>${player.points}</td>
+                    <td><strong>${playerPoints}</strong></td>
+                    <td>${shots1pt}</td>
+                    <td>${shots23pt}</td>
+                    <td>${fgPercent}%</td>
                     <td>${player.rebounds}</td>
                     <td class="${foulClass}">${player.fouls}</td>
                 </tr>
             `;
         });
+
+        const total23ptMade = total2ptMade + total3ptMade;
+        const total23ptMissed = total2ptMissed + total3ptMissed;
+        // FG% only includes 2PT and 3PT (field goals), not 1PT (free throws)
+        const totalFgAttempted = total23ptMade + total23ptMissed;
+        const totalFgPercent = totalFgAttempted > 0 ? ((total23ptMade / totalFgAttempted) * 100).toFixed(1) : '0.0';
 
         html += `
                 </tbody>
@@ -669,6 +897,9 @@ class BasketballTimeTracker {
                         <td colspan="2"><strong>Team Totals</strong></td>
                         <td><strong>${this.formatTime(totalTime)}</strong></td>
                         <td><strong>${totalPoints}</strong></td>
+                        <td><strong>${total1ptMade}/${total1ptMade + total1ptMissed}</strong></td>
+                        <td><strong>${total23ptMade}/${total23ptMade + total23ptMissed}</strong></td>
+                        <td><strong>${totalFgPercent}%</strong></td>
                         <td><strong>${totalRebounds}</strong></td>
                         <td><strong>${totalFouls}</strong></td>
                     </tr>
@@ -679,6 +910,8 @@ class BasketballTimeTracker {
                 <p>Total Players: ${this.players.length}</p>
                 <p>Total Playing Time: ${this.formatTime(totalTime)}</p>
                 <p>Total Points: ${totalPoints}</p>
+                <p>Field Goals (2/3PT): ${total23ptMade}/${totalFgAttempted} (${totalFgPercent}%)</p>
+                <p>Free Throws (1PT): ${total1ptMade}/${total1ptMade + total1ptMissed}</p>
                 <p>Total Rebounds: ${totalRebounds}</p>
                 <p>Total Fouls: ${totalFouls}</p>
             </div>
@@ -706,40 +939,70 @@ class BasketballTimeTracker {
         text += `${'='.repeat(50)}\n\n`;
 
         text += `Player Statistics:\n`;
-        text += `${'-'.repeat(50)}\n`;
-        text += `${'#'.padEnd(5)} ${'Name'.padEnd(20)} ${'Time'.padEnd(12)} ${'PTS'.padEnd(5)} ${'REB'.padEnd(5)} ${'FLS'.padEnd(5)}\n`;
-        text += `${'-'.repeat(50)}\n`;
+        text += `${'-'.repeat(75)}\n`;
+        text += `${'#'.padEnd(5)} ${'Name'.padEnd(20)} ${'Time'.padEnd(12)} ${'PTS'.padEnd(5)} ${'1PT'.padEnd(8)} ${'2/3PT'.padEnd(9)} ${'FG%'.padEnd(6)} ${'REB'.padEnd(5)} ${'FLS'.padEnd(5)}\n`;
+        text += `${'-'.repeat(75)}\n`;
 
         let totalPoints = 0;
         let totalRebounds = 0;
         let totalFouls = 0;
         let totalTime = 0;
+        let total1ptMade = 0, total1ptMissed = 0;
+        let total2ptMade = 0, total2ptMissed = 0;
+        let total3ptMade = 0, total3ptMissed = 0;
 
         sortedPlayers.forEach(player => {
             const timeFormatted = this.formatTime(player.elapsedTime);
-            totalPoints += player.points;
+            const playerPoints = player.getTotalPoints();
+            const shots1pt = `${player.shots1pt.made}/${player.shots1pt.made + player.shots1pt.missed}`;
+            const shots2ptMade = player.shots2pt.made;
+            const shots2ptMissed = player.shots2pt.missed;
+            const shots3ptMade = player.shots3pt.made;
+            const shots3ptMissed = player.shots3pt.missed;
+            const shots23ptMade = shots2ptMade + shots3ptMade;
+            const shots23ptMissed = shots2ptMissed + shots3ptMissed;
+            const shots23pt = `${shots23ptMade}/${shots23ptMade + shots23ptMissed}`;
+            // FG% only includes 2PT and 3PT (field goals), not 1PT (free throws)
+            const fgAttempted = shots23ptMade + shots23ptMissed;
+            const fgPercent = fgAttempted > 0 ? ((shots23ptMade / fgAttempted) * 100).toFixed(1) : '0.0';
+            
+            totalPoints += playerPoints;
             totalRebounds += player.rebounds;
             totalFouls += player.fouls;
             totalTime += player.elapsedTime;
+            total1ptMade += player.shots1pt.made;
+            total1ptMissed += player.shots1pt.missed;
+            total2ptMade += shots2ptMade;
+            total2ptMissed += shots2ptMissed;
+            total3ptMade += shots3ptMade;
+            total3ptMissed += shots3ptMissed;
 
             const number = (player.number || '-').padEnd(4);
             const name = player.name.padEnd(19);
             const time = timeFormatted.padEnd(11);
-            const points = String(player.points).padEnd(4);
+            const points = String(playerPoints).padEnd(4);
             const rebounds = String(player.rebounds).padEnd(4);
             const fouls = String(player.fouls).padEnd(4);
 
-            text += `${number} ${name} ${time} ${points} ${rebounds} ${fouls}\n`;
+            text += `${number} ${name} ${time} ${points} ${shots1pt.padEnd(7)} ${shots23pt.padEnd(8)} ${fgPercent.padEnd(5)}% ${rebounds} ${fouls}\n`;
         });
 
-        text += `${'-'.repeat(50)}\n`;
-        text += `${'Team Totals'.padEnd(26)} ${this.formatTime(totalTime).padEnd(11)} ${String(totalPoints).padEnd(4)} ${String(totalRebounds).padEnd(4)} ${String(totalFouls).padEnd(4)}\n`;
-        text += `${'='.repeat(50)}\n\n`;
+        const total23ptMade = total2ptMade + total3ptMade;
+        const total23ptMissed = total2ptMissed + total3ptMissed;
+        // FG% only includes 2PT and 3PT (field goals), not 1PT (free throws)
+        const totalFgAttempted = total23ptMade + total23ptMissed;
+        const totalFgPercent = totalFgAttempted > 0 ? ((total23ptMade / totalFgAttempted) * 100).toFixed(1) : '0.0';
+
+        text += `${'-'.repeat(75)}\n`;
+        text += `${'Team Totals'.padEnd(26)} ${this.formatTime(totalTime).padEnd(11)} ${String(totalPoints).padEnd(4)} ${`${total1ptMade}/${total1ptMade + total1ptMissed}`.padEnd(7)} ${`${total23ptMade}/${total23ptMade + total23ptMissed}`.padEnd(8)} ${totalFgPercent.padEnd(5)}% ${String(totalRebounds).padEnd(4)} ${String(totalFouls).padEnd(4)}\n`;
+        text += `${'='.repeat(80)}\n\n`;
 
         text += `Summary:\n`;
         text += `Total Players: ${this.players.length}\n`;
         text += `Total Playing Time: ${this.formatTime(totalTime)}\n`;
         text += `Total Points: ${totalPoints}\n`;
+        text += `Field Goals (2/3PT): ${total23ptMade}/${totalFgAttempted} (${totalFgPercent}%)\n`;
+        text += `Free Throws (1PT): ${total1ptMade}/${total1ptMade + total1ptMissed}\n`;
         text += `Total Rebounds: ${totalRebounds}\n`;
         text += `Total Fouls: ${totalFouls}\n`;
 
@@ -755,133 +1018,142 @@ class BasketballTimeTracker {
         URL.revokeObjectURL(url);
     }
 
-    downloadPdf() {
-        if (typeof window.jspdf === 'undefined') {
-            alert('PDF library not loaded. Please refresh the page and try again.');
+    downloadImage() {
+        // Check for html2canvas in multiple ways
+        let html2canvasLib = null;
+        
+        // Try different ways html2canvas might be available
+        if (typeof html2canvas !== 'undefined') {
+            html2canvasLib = html2canvas;
+        } else if (typeof window.html2canvas !== 'undefined') {
+            html2canvasLib = window.html2canvas;
+        } else if (typeof window.html2canvas !== 'undefined' && window.html2canvas.default) {
+            html2canvasLib = window.html2canvas.default;
+        }
+        
+        if (!html2canvasLib) {
+            // Try to load it dynamically
+            const script = document.createElement('script');
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+            script.onload = () => {
+                // Retry after loading
+                setTimeout(() => this.downloadImage(), 500);
+            };
+            script.onerror = () => {
+                alert('Failed to load image export library. Please check your internet connection and try again.');
+            };
+            document.head.appendChild(script);
             return;
         }
 
-        const { jsPDF } = window.jspdf;
-        const reportDate = new Date().toLocaleString();
-        const sortedPlayers = [...this.players].sort((a, b) => {
-            if (a.number && b.number) {
-                return parseInt(a.number) - parseInt(b.number);
-            }
-            return a.name.localeCompare(b.name);
-        });
+        const reportContent = document.getElementById('reportContent');
+        if (!reportContent) {
+            alert('Report content not found.');
+            return;
+        }
 
-        // Create PDF document
-        const doc = new jsPDF();
-        
-        // Add title
-        doc.setFontSize(18);
-        doc.setTextColor(102, 126, 234); // #667eea
-        doc.text('Basketball Game Report', 105, 20, { align: 'center' });
-        
-        // Add date
-        doc.setFontSize(10);
-        doc.setTextColor(100, 100, 100);
-        doc.text(`Generated: ${reportDate}`, 105, 30, { align: 'center' });
-        
-        // Prepare table data
-        const tableData = [];
-        let totalPoints = 0;
-        let totalRebounds = 0;
-        let totalFouls = 0;
-        let totalTime = 0;
+        // Show loading message
+        const downloadBtn = document.getElementById('downloadImageBtn');
+        const originalText = downloadBtn.textContent;
+        downloadBtn.textContent = 'Generating...';
+        downloadBtn.disabled = true;
 
-        sortedPlayers.forEach(player => {
-            const timeFormatted = this.formatTime(player.elapsedTime);
-            totalPoints += player.points;
-            totalRebounds += player.rebounds;
-            totalFouls += player.fouls;
-            totalTime += player.elapsedTime;
+        // Helper function for iOS blob download
+        const downloadImageBlob = (blob, filename) => {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.target = '_blank';
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            
+            setTimeout(() => {
+                alert('Image opened in new tab. Tap the share button (square with arrow) in Safari to save to Photos or Files.');
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }, 500);
+        };
 
-            tableData.push([
-                player.number || '-',
-                player.name,
-                timeFormatted,
-                player.points.toString(),
-                player.rebounds.toString(),
-                player.fouls.toString()
-            ]);
-        });
+        // Configure html2canvas options for better quality and Hebrew support
+        const options = {
+            backgroundColor: '#ffffff',
+            scale: 2, // Higher quality
+            useCORS: true,
+            logging: false,
+            allowTaint: false,
+            foreignObjectRendering: true
+        };
 
-        // Add totals row
-        tableData.push([
-            '',
-            'TEAM TOTALS',
-            this.formatTime(totalTime),
-            totalPoints.toString(),
-            totalRebounds.toString(),
-            totalFouls.toString()
-        ]);
-
-        // Create table
-        doc.autoTable({
-            startY: 40,
-            head: [['#', 'Player Name', 'Playing Time', 'Points', 'Rebounds', 'Fouls']],
-            body: tableData,
-            theme: 'striped',
-            headStyles: {
-                fillColor: [102, 126, 234], // #667eea
-                textColor: 255,
-                fontStyle: 'bold',
-                fontSize: 10
-            },
-            bodyStyles: {
-                fontSize: 9
-            },
-            alternateRowStyles: {
-                fillColor: [250, 250, 250]
-            },
-            columnStyles: {
-                0: { cellWidth: 15, halign: 'center' },
-                1: { cellWidth: 60 },
-                2: { cellWidth: 35, halign: 'center' },
-                3: { cellWidth: 25, halign: 'center' },
-                4: { cellWidth: 30, halign: 'center' },
-                5: { cellWidth: 25, halign: 'center' }
-            },
-            didParseCell: function(data) {
-                // Style the totals row
-                if (data.row.index === tableData.length - 1) {
-                    data.cell.styles.fillColor = [227, 242, 253]; // Light blue
-                    data.cell.styles.fontStyle = 'bold';
-                    data.cell.styles.textColor = [102, 126, 234];
+        html2canvasLib(reportContent, options).then(canvas => {
+            // Convert canvas to blob
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    alert('Failed to generate image.');
+                    downloadBtn.textContent = originalText;
+                    downloadBtn.disabled = false;
+                    return;
                 }
-                // Highlight high fouls
-                if (data.column.index === 5 && data.row.index < tableData.length - 1) {
-                    const fouls = parseInt(data.cell.text[0]);
-                    if (fouls >= 5) {
-                        data.cell.styles.textColor = [244, 67, 54]; // Red
-                        data.cell.styles.fontStyle = 'bold';
-                    } else if (fouls >= 4) {
-                        data.cell.styles.textColor = [255, 152, 0]; // Orange
-                        data.cell.styles.fontStyle = 'bold';
+
+                const fileName = `basketball-report-${new Date().toISOString().split('T')[0]}.png`;
+                
+                // Detect iOS Safari
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+                const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+                
+                if (isIOS && isSafari) {
+                    // For iOS Safari: Use Web Share API
+                    if (navigator.share && navigator.canShare) {
+                        const file = new File([blob], fileName, { type: 'image/png' });
+                        if (navigator.canShare({ files: [file] })) {
+                            navigator.share({
+                                title: 'Basketball Game Report',
+                                text: 'Game statistics report',
+                                files: [file]
+                            }).then(() => {
+                                downloadBtn.textContent = originalText;
+                                downloadBtn.disabled = false;
+                            }).catch(err => {
+                                console.log('Share cancelled or failed:', err);
+                                // Fallback to blob URL
+                                downloadImageBlob(blob, fileName);
+                                downloadBtn.textContent = originalText;
+                                downloadBtn.disabled = false;
+                            });
+                            return;
+                        }
                     }
+                    
+                    // Fallback for iOS: Open in new tab
+                    downloadImageBlob(blob, fileName);
+                    downloadBtn.textContent = originalText;
+                    downloadBtn.disabled = false;
+                } else {
+                    // For other browsers: Direct download
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = fileName;
+                    link.style.display = 'none';
+                    document.body.appendChild(link);
+                    link.click();
+                    setTimeout(() => {
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(url);
+                    }, 100);
+                    downloadBtn.textContent = originalText;
+                    downloadBtn.disabled = false;
                 }
-            }
+            }, 'image/png', 0.95);
+        }).catch(err => {
+            console.error('Image generation failed:', err);
+            alert('Failed to generate image. Please try again.');
+            downloadBtn.textContent = originalText;
+            downloadBtn.disabled = false;
         });
-
-        // Add summary section
-        const finalY = doc.lastAutoTable.finalY + 15;
-        doc.setFontSize(12);
-        doc.setTextColor(102, 126, 234);
-        doc.text('Summary', 14, finalY);
-        
-        doc.setFontSize(10);
-        doc.setTextColor(0, 0, 0);
-        doc.text(`Total Players: ${this.players.length}`, 14, finalY + 10);
-        doc.text(`Total Playing Time: ${this.formatTime(totalTime)}`, 14, finalY + 16);
-        doc.text(`Total Points: ${totalPoints}`, 14, finalY + 22);
-        doc.text(`Total Rebounds: ${totalRebounds}`, 14, finalY + 28);
-        doc.text(`Total Fouls: ${totalFouls}`, 14, finalY + 34);
-
-        // Save PDF
-        const fileName = `basketball-report-${new Date().toISOString().split('T')[0]}.pdf`;
-        doc.save(fileName);
     }
+
+    // PDF function removed - using image export instead
 
     loadFromStorage() {
         const saved = localStorage.getItem('basketballTimers');
@@ -899,8 +1171,15 @@ class BasketballTimeTracker {
                     player.elapsedTime = playerData.elapsedTime || 0;
                     player.isActive = playerData.isActive || false;
                     player.fouls = playerData.fouls || 0;
-                    player.points = playerData.points || 0;
                     player.rebounds = playerData.rebounds || 0;
+                    // Load shot statistics
+                    player.shots1pt = playerData.shots1pt || { made: 0, missed: 0 };
+                    player.shots2pt = playerData.shots2pt || { made: 0, missed: 0 };
+                    player.shots3pt = playerData.shots3pt || { made: 0, missed: 0 };
+                    // Backward compatibility: if old points data exists, convert to shots
+                    if (playerData.points && !playerData.shots1pt && !playerData.shots2pt && !playerData.shots3pt) {
+                        player.shots2pt.made = playerData.points;
+                    }
                     
                     if (playerData.isRunning && playerData.startTime) {
                         // Calculate elapsed time if timer was running
@@ -926,8 +1205,144 @@ class BasketballTimeTracker {
     }
 }
 
-// Initialize the tracker
-const tracker = new BasketballTimeTracker();
+// Authentication
+const AUTH_USERNAME = 'Buskilz';
+const AUTH_PASSWORD = 'Ss421989';
+
+function checkAuth() {
+    const isAuthenticated = localStorage.getItem('basketballAuth') === 'true';
+    if (isAuthenticated) {
+        showMainApp();
+    } else {
+        showLogin();
+    }
+}
+
+function showLogin() {
+    document.getElementById('loginModal').style.display = 'block';
+    document.getElementById('mainContainer').style.display = 'none';
+}
+
+function showMainApp() {
+    document.getElementById('loginModal').style.display = 'none';
+    document.getElementById('mainContainer').style.display = 'block';
+}
+
+function handleLogin() {
+    const username = document.getElementById('usernameInput').value.trim();
+    const password = document.getElementById('passwordInput').value;
+    const errorDiv = document.getElementById('loginError');
+    
+    if (username === AUTH_USERNAME && password === AUTH_PASSWORD) {
+        localStorage.setItem('basketballAuth', 'true');
+        errorDiv.style.display = 'none';
+        showMainApp();
+    } else {
+        errorDiv.textContent = 'Invalid username or password';
+        errorDiv.style.display = 'block';
+        document.getElementById('passwordInput').value = '';
+    }
+}
+
+// Initialize the tracker (will be initialized after auth)
+let tracker;
+
+// Initialize authentication on page load
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApp);
+} else {
+    initApp();
+}
+
+function initializeTracker() {
+    if (!tracker) {
+        tracker = new BasketballTimeTracker();
+        window.tracker = tracker;
+    }
+}
+
+// Update showMainApp to initialize tracker
+const originalShowMainApp = showMainApp;
+showMainApp = function() {
+    originalShowMainApp();
+    initializeTracker();
+};
+
+function initApp() {
+    checkAuth();
+    
+    // Login button event
+    const loginBtn = document.getElementById('loginBtn');
+    if (loginBtn) {
+        loginBtn.addEventListener('click', handleLogin);
+    }
+    
+    // Enter key support for login
+    const usernameInput = document.getElementById('usernameInput');
+    const passwordInput = document.getElementById('passwordInput');
+    
+    if (usernameInput) {
+        usernameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                if (passwordInput) passwordInput.focus();
+            }
+        });
+    }
+    
+    if (passwordInput) {
+        passwordInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleLogin();
+            }
+        });
+    }
+    
+    // Initialize tracker only if authenticated
+    if (localStorage.getItem('basketballAuth') === 'true') {
+        initializeTracker();
+    }
+}
+
+// Global event delegation for shot buttons (works even when dropdowns are toggled)
+// This is more reliable on iOS than inline handlers
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.shot-btn-made, .shot-btn-missed');
+    if (btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        
+        const playerId = parseInt(btn.getAttribute('data-player'));
+        const shotType = parseInt(btn.getAttribute('data-type'));
+        const made = btn.getAttribute('data-made') === 'true';
+        
+        if (playerId && shotType !== null) {
+            console.log('Global click handler:', playerId, shotType, made);
+            tracker.recordShot(playerId, shotType, made);
+        }
+        return false;
+    }
+}, true);
+
+// Also handle touch events for iOS - this is critical for iPhone
+document.addEventListener('touchend', (e) => {
+    const btn = e.target.closest('.shot-btn-made, .shot-btn-missed');
+    if (btn) {
+        e.preventDefault();
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        
+        const playerId = parseInt(btn.getAttribute('data-player'));
+        const shotType = parseInt(btn.getAttribute('data-type'));
+        const made = btn.getAttribute('data-made') === 'true';
+        
+        if (playerId && shotType !== null) {
+            console.log('Global touch handler:', playerId, shotType, made);
+            tracker.recordShot(playerId, shotType, made);
+        }
+        return false;
+    }
+}, { passive: false, capture: true });
 
 // Update all displays periodically
 setInterval(() => {

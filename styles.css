@@ -248,8 +248,9 @@ header h1 {
     box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
     transition: transform 0.3s ease, box-shadow 0.3s ease;
     cursor: pointer;
-    overflow: hidden;
+    overflow: visible;
     box-sizing: border-box;
+    position: relative;
 }
 
 .player-card:hover {
@@ -305,6 +306,8 @@ header h1 {
     margin: 15px 0;
     width: 100%;
     box-sizing: border-box;
+    position: relative;
+    z-index: 1;
 }
 
 .stat-item {
@@ -422,6 +425,158 @@ header h1 {
     font-weight: bold;
 }
 
+.stat-item-shot {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    padding: 8px 5px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    background: white;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+}
+
+.stat-btn-shot {
+    width: 100%;
+    padding: 10px 4px;
+    border: 2px solid #4CAF50;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60px;
+    gap: 4px;
+}
+
+.stat-btn-shot .stat-value {
+    font-size: 1.8em !important;
+    font-weight: bold !important;
+    color: #4CAF50 !important;
+    font-family: 'Courier New', monospace !important;
+    line-height: 1;
+    min-width: auto;
+    display: block;
+}
+
+.stat-btn-shot .stat-value {
+    font-size: 1.8em !important;
+    font-weight: bold !important;
+    color: #4CAF50 !important;
+    font-family: 'Courier New', monospace !important;
+    line-height: 1.2;
+    min-width: auto;
+    display: block;
+    text-align: center;
+}
+
+.stat-btn-shot:hover {
+    background: #e8f5e9;
+    border-color: #388e3c;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.shot-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 2px solid #4CAF50;
+    border-radius: 8px;
+    margin-top: 5px;
+    padding: 12px;
+    z-index: 10001;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    max-height: 250px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    min-width: 100%;
+    pointer-events: auto;
+    touch-action: manipulation;
+}
+
+.shot-option {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #eee;
+    min-height: 50px;
+}
+
+.shot-option:last-child {
+    border-bottom: none;
+}
+
+.shot-option span {
+    font-weight: 600;
+    color: #333;
+    font-size: 1em;
+    flex: 1;
+}
+
+.shot-buttons {
+    display: flex;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.shot-btn-made, .shot-btn-missed {
+    width: 45px;
+    height: 45px;
+    min-width: 45px;
+    min-height: 45px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1.5em;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0.3);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    pointer-events: auto !important;
+    position: relative;
+    z-index: 10003 !important;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+}
+
+.shot-btn-made {
+    background: #4CAF50;
+    color: white;
+}
+
+.shot-btn-made:hover {
+    background: #388e3c;
+    transform: scale(1.1);
+}
+
+.shot-btn-missed {
+    background: #f44336;
+    color: white;
+}
+
+.shot-btn-missed:hover {
+    background: #d32f2f;
+    transform: scale(1.1);
+}
+
+.shot-btn-made:active, .shot-btn-missed:active {
+    transform: scale(0.95);
+}
+
 .player-controls {
     display: flex;
     gap: 10px;
@@ -468,6 +623,7 @@ header h1 {
     padding: 30px;
     border-radius: 12px;
     width: 90%;
+    max-width: 500px;
     max-width: 400px;
     box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
     animation: slideDown 0.3s;
@@ -527,6 +683,40 @@ header h1 {
 .modal-content h2 {
     margin-bottom: 20px;
     color: #333;
+}
+
+.login-modal-content {
+    text-align: center;
+}
+
+.login-subtitle {
+    color: #666;
+    margin-bottom: 25px;
+    font-size: 0.95em;
+}
+
+.login-error {
+    background-color: #ffebee;
+    color: #c62828;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    font-size: 0.9em;
+}
+
+#usernameInput, #passwordInput {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 15px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 1em;
+    box-sizing: border-box;
+}
+
+#usernameInput:focus, #passwordInput:focus {
+    outline: none;
+    border-color: #667eea;
 }
 
 #playerNumberInput, #playerNameInput {
@@ -687,5 +877,63 @@ header h1 {
 
     .controls .btn {
         width: 100%;
+    }
+
+    .shot-dropdown {
+        position: fixed !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: 90% !important;
+        max-width: 320px !important;
+        top: auto !important;
+        bottom: 20px !important;
+        margin-top: 0 !important;
+        z-index: 99999 !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+        border-width: 3px !important;
+        pointer-events: auto !important;
+        touch-action: manipulation !important;
+        visibility: visible !important;
+    }
+
+    .shot-option {
+        padding: 15px 0 !important;
+        min-height: 60px !important;
+    }
+
+    .shot-option span {
+        font-size: 1.1em !important;
+        font-weight: 700 !important;
+    }
+
+    .shot-btn-made, .shot-btn-missed {
+        width: 60px !important;
+        height: 60px !important;
+        min-width: 60px !important;
+        min-height: 60px !important;
+        font-size: 2em !important;
+        border-radius: 10px !important;
+        pointer-events: auto !important;
+        z-index: 100000 !important;
+        position: relative !important;
+        touch-action: manipulation !important;
+        display: flex !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    .stat-item-shot {
+        z-index: 1000;
+        position: relative;
+        overflow: visible !important;
+    }
+
+    .player-stats {
+        position: relative;
+        overflow: visible !important;
+    }
+    
+    .player-card {
+        overflow: visible !important;
     }
 }

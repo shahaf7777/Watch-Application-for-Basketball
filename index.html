@@ -13,11 +13,24 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 </head>
 <body>
-    <div class="container">
+    <!-- Login Modal -->
+    <div id="loginModal" class="modal" style="display: block;">
+        <div class="modal-content login-modal-content">
+            <h2>🏀 Basketball Tracker</h2>
+            <p class="login-subtitle">Please login to continue</p>
+            <div id="loginError" class="login-error" style="display: none;"></div>
+            <input type="text" id="usernameInput" placeholder="Username" autocomplete="username">
+            <input type="password" id="passwordInput" placeholder="Password" autocomplete="current-password">
+            <div class="modal-buttons">
+                <button id="loginBtn" class="btn btn-primary">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container" id="mainContainer" style="display: none;">
         <header>
             <h1>🏀 Basketball Player Time Tracker</h1>
             <p class="subtitle">Click players to activate their timers (max 5 active)</p>
@@ -67,7 +80,7 @@
                 <div id="reportContent" class="report-content"></div>
                 <div class="modal-buttons">
                     <button id="downloadReportBtn" class="btn btn-secondary">Download TXT</button>
-                    <button id="downloadPdfBtn" class="btn btn-primary">Export to PDF</button>
+                    <button id="downloadImageBtn" class="btn btn-primary">Export as Image</button>
                     <button id="closeReportBtn" class="btn btn-secondary">Close</button>
                 </div>
             </div>
